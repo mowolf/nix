@@ -32,7 +32,7 @@
   outputs = inputs@{ self, nix-darwin, nixpkgs, home-manager, herdr
                    , pyproject-nix, uv2nix, pyproject-build-systems }:
   let
-    configuration = { pkgs, ... }: let
+    configuration = { pkgs, lib, ... }: let
       headroom = pkgs.callPackage ./pkgs/headroom {
         inherit pyproject-nix uv2nix pyproject-build-systems;
       };
@@ -46,6 +46,10 @@
           pkgs.awscli2
           pkgs.nodejs_24
           pkgs.pnpm
+          pkgs.gh
+          # Homebrew's claude-code cask lags well behind releases, so take it from
+          # nixpkgs instead; `make update` pulls in new versions.
+          pkgs.claude-code
           pkgs.exiftool
           pkgs.ffmpeg
           herdr.packages.${pkgs.system}.default
@@ -97,19 +101,29 @@
         # can make darwin-rebuild much slower (otherwise i'd forget to do it ever though)
         onActivation.autoUpdate = true;
         onActivation.upgrade = true;
+        # Anything not listed below gets uninstalled on activation, so these
+        # lists are the full picture of what Homebrew manages.
+        onActivation.cleanup = "uninstall";
         casks = [
           "signal"
           "phpstorm"
           "visual-studio-code"
           "docker-desktop"
           "spotify"
-          "claude-code"
           "codex"
+          "steam"
+          "brave-browser"
+          "sublime-text"
+          "tripmode"
         ];
         brews = [
           "autojump"
           "cocoapods"
           "beads"
+          "aws-sam-cli"
+          # The docker CLI; docker-desktop above is just the app.
+          "docker"
+          "exiftool"
         ];
 #        masApps = {
 #          "Bitwarden" = 1352778147;
@@ -125,6 +139,11 @@
 
       # The platform the configuration will be used on.
       nixpkgs.hostPlatform = "aarch64-darwin";
+
+      # claude-code has an unfree licence; allow just that one rather than
+      # opening the door to every unfree package.
+      nixpkgs.config.allowUnfreePredicate = pkg:
+        builtins.elem (lib.getName pkg) [ "claude-code" ];
     };
   in
   {
