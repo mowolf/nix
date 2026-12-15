@@ -134,7 +134,7 @@ aws-vault add --keychain aws-vault-dev ib-dev    # dev keys  -> keychain aws-vau
 aws-vault list                                   # what is stored (prod keychain)
 aws-vault list --keychain aws-vault-dev
 ```
-`--biometrics` is only checked by the aws-vault client, not by the keychain: the real protection
+Touch ID only releases the vault password stored in the login keychain (see below): the real protection
 of the prod keys is the keychain password + the 10s lock. Prod sessions last 15 min (STS minimum), so one
 obtained in that window expires quickly. Never add a prod profile without it.
 
@@ -145,3 +145,12 @@ security lock-keychain ~/Library/Keychains/aws-vault.keychain-db           # loc
 ```
 Use a real passphrase (e.g. 4-5 random words): a copied keychain file (backup, malware) can be
 brute-forced offline, so a short password does not protect the prod keys.
+
+For Touch ID, aws-vault keeps a copy of this password in the login keychain
+(account `cc.byteness.aws-vault.biometrics`). After changing the password, replace that copy,
+otherwise every prod use fails with "failed to unlock keychain":
+```fish
+security delete-generic-password -s aws-vault -a cc.byteness.aws-vault.biometrics ~/Library/Keychains/login.keychain-db
+aws-vault list --biometrics   # in a terminal: Touch ID, then asks the new password once and stores it
+```
+Run the second command in a real terminal: inside `git push`/PhpStorm there is no tty to ask on.
