@@ -102,3 +102,43 @@ https://github.com/Misterio77/nix-starter-configs/blob/cd2634edb7742a5b4bbf6520a
 
 # auto completions in flakes
 Wenn nicht installier, suche flake wo steht wie die autocompletions installiert werden. Suche Definition von wo der bash command definiert wird und entweder das direkt kopieren ode rüber Inputs reinladen 
+
+## AWS / aws-vault
+Config: `home-manager/aws-vault.nix` (writes `~/.aws/config`, the credential script, git rules, keychain lock settings).
+No keys in `~/.aws/credentials` -- aws-vault keeps them in two macOS keychains:
+
+| Profile | Keychain | Prompt | Used for |
+|---|---|---|---|
+| `ib-prod`, `ib-exporter` | `aws-vault` (locks after 30s + on sleep) | Touch ID every time | prod access, git push |
+| `ib-dev` (IAM user `LocalDeveloper`) | `aws-vault-dev` (never locks) | none | dev access, git fetch/pull |
+
+Use a profile: `aws --profile ib-prod ...` or `aws-vault exec ib-prod -- <cmd>`.
+
+### Git over CodeCommit
+Clone as `codecommit::eu-central-1://ib-prod@<repo>`. Global git rules rewrite that to
+`ib-dev@` for fetch/pull (no prompt, also in PhpStorm) and keep `ib-prod@` for push (Touch ID).
+Check with `git remote -v`.
+
+Remote session (Tailscale/screen sharing/SSH), Touch ID unreachable:
+```fish
+git pushpw   # = git push, but asks the aws-vault keychain password in the terminal
+```
+Over SSH every prod access asks the password automatically (`SSH_CONNECTION`).
+
+### Keys
+```fish
+aws-vault add ib-prod                            # prod keys -> keychain aws-vault
+aws-vault add --keychain aws-vault-dev ib-dev    # dev keys  -> keychain aws-vault-dev
+aws-vault list                                   # what is stored (prod keychain)
+aws-vault list --keychain aws-vault-dev
+```
+`--biometrics` is only checked by the aws-vault client, not by the keychain: the real protection
+of the prod keys is the keychain password + the 30s lock. Never add a prod profile without it.
+
+### Keychain password
+```fish
+security set-keychain-password ~/Library/Keychains/aws-vault.keychain-db   # asks old + new
+security lock-keychain ~/Library/Keychains/aws-vault.keychain-db           # lock now
+```
+Use a real passphrase (e.g. 4-5 random words): a copied keychain file (backup, malware) can be
+brute-forced offline, so a short password does not protect the prod keys.

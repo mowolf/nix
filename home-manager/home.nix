@@ -1,5 +1,7 @@
 { pkgs, inputs, ... }:
 {
+  imports = [ ./aws-vault.nix ];
+
   home = {
     username = "Mo";
     homeDirectory = "/Users/Mo";
