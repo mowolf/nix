@@ -118,6 +118,8 @@ Use a profile: `aws --profile ib-prod ...` or `aws-vault exec ib-prod -- <cmd>`.
 Clone as `codecommit::eu-central-1://ib-prod@<repo>`. Global git rules rewrite that to
 `ib-dev@` for fetch/pull (no prompt, also in PhpStorm) and keep `ib-prod@` for push (Touch ID).
 Check with `git remote -v`.
+Don't set a separate push URL (`git remote set-url --push`): `insteadOf` rewrites it to `ib-dev@` too,
+and pushes then fail with 403.
 
 Remote session (Tailscale/screen sharing/SSH), Touch ID unreachable:
 ```fish
