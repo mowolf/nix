@@ -44,11 +44,11 @@ in
     alias.pushpw = "!IB_VAULT_PASSWORD=1 git push";
   };
 
-  # Prod keychain locks 30s after unlock and on sleep; dev keychain never locks.
+  # Prod keychain locks 10s after unlock and on sleep; dev keychain never locks.
   home.activation.awsVaultKeychains = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     keychains="$HOME/Library/Keychains"
     if [ -f "$keychains/aws-vault.keychain-db" ]; then
-      run /usr/bin/security set-keychain-settings -l -u -t 30 "$keychains/aws-vault.keychain-db"
+      run /usr/bin/security set-keychain-settings -l -u -t 10 "$keychains/aws-vault.keychain-db"
     fi
     if [ -f "$keychains/aws-vault-dev.keychain-db" ]; then
       run /usr/bin/security set-keychain-settings "$keychains/aws-vault-dev.keychain-db"

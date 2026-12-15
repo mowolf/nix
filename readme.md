@@ -109,7 +109,7 @@ No keys in `~/.aws/credentials` -- aws-vault keeps them in two macOS keychains:
 
 | Profile | Keychain | Prompt | Used for |
 |---|---|---|---|
-| `ib-prod`, `ib-exporter` | `aws-vault` (locks after 30s + on sleep) | Touch ID every time | prod access, git push |
+| `ib-prod`, `ib-exporter` | `aws-vault` (locks after 10s + on sleep) | Touch ID every time, 15 min sessions | prod access, git push |
 | `ib-dev` (IAM user `LocalDeveloper`) | `aws-vault-dev` (never locks) | none | dev access, git fetch/pull |
 
 Use a profile: `aws --profile ib-prod ...` or `aws-vault exec ib-prod -- <cmd>`.
@@ -135,7 +135,8 @@ aws-vault list                                   # what is stored (prod keychain
 aws-vault list --keychain aws-vault-dev
 ```
 `--biometrics` is only checked by the aws-vault client, not by the keychain: the real protection
-of the prod keys is the keychain password + the 30s lock. Never add a prod profile without it.
+of the prod keys is the keychain password + the 10s lock. Prod sessions last 15 min (STS minimum), so one
+obtained in that window expires quickly. Never add a prod profile without it.
 
 ### Keychain password
 ```fish
