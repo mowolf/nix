@@ -28,7 +28,7 @@ in
     [profile ib-dev]
     region = eu-central-1
     output = json
-    credential_process = /run/current-system/sw/bin/aws-vault export --keychain=aws-vault-dev --format=json ib-dev
+    credential_process = ${credentials} ib-dev
 
     [default]
     region = eu-central-1
@@ -45,10 +45,15 @@ in
   };
 
   # Prod keychain locks 10s after unlock and on sleep; dev keychain never locks.
+  # Changing the settings of the (locked) prod keychain asks for its password, so only do it when
+  # they change: the stamp remembers what was applied last.
   home.activation.awsVaultKeychains = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     keychains="$HOME/Library/Keychains"
-    if [ -f "$keychains/aws-vault.keychain-db" ]; then
-      run /usr/bin/security set-keychain-settings -l -u -t 10 "$keychains/aws-vault.keychain-db"
+    prodSettings="-l -u -t 10"
+    stamp="$HOME/.aws/.keychain-settings-applied"
+    if [ -f "$keychains/aws-vault.keychain-db" ] && [ "$(cat "$stamp" 2>/dev/null)" != "$prodSettings" ]; then
+      run /usr/bin/security set-keychain-settings $prodSettings "$keychains/aws-vault.keychain-db" &&
+        run sh -c 'printf "%s" "$1" > "$2"' _ "$prodSettings" "$stamp"
     fi
     if [ -f "$keychains/aws-vault-dev.keychain-db" ]; then
       run /usr/bin/security set-keychain-settings "$keychains/aws-vault-dev.keychain-db"

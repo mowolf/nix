@@ -109,7 +109,7 @@ No keys in `~/.aws/credentials` -- aws-vault keeps them in two macOS keychains:
 
 | Profile | Keychain | Prompt | Used for |
 |---|---|---|---|
-| `ib-prod`, `ib-exporter` | `aws-vault` (locks after 10s + on sleep) | Touch ID every time, 15 min sessions | prod access, git push |
+| `ib-prod`, `ib-exporter` | `aws-vault` (locks after 10s + on sleep) | Touch ID every time, 30 min sessions | prod access, git push |
 | `ib-dev` (IAM user `LocalDeveloper`) | `aws-vault-dev` (never locks) | none | dev access, git fetch/pull |
 
 Use a profile: `aws --profile ib-prod ...` or `aws-vault exec ib-prod -- <cmd>`.
@@ -127,6 +127,22 @@ git pushpw   # = git push, but asks the aws-vault keychain password in the termi
 ```
 Over SSH every prod access asks the password automatically (`SSH_CONNECTION`).
 
+### Who asks for credentials
+Every credential request (all profiles) is logged with its calling process chain:
+```fish
+tail -40 ~/Library/Logs/aws-vault-credentials.log
+touch ~/.aws/vault-debug   # also log aws-vault --debug (keychain lookups); rm to stop
+```
+botocore refreshes credentials expiring within 15 min on every access: a session in its last 15 min made
+one push ask Touch ID ~5 times. So the credential script drops `Expiration` from its output when less than
+16 min are left (log: `expiration=dropped`); a command running past that expiry then fails instead of refreshing.
+
+### Keychain asks for its password after an update
+Nix builds aws-vault ad-hoc signed, so each rebuild (`make update`) is a "new app" to the keychain items
+and macOS asks once for the keychain password: enter it and click "Immer erlauben". PhpStorm's background
+`git ls-remote` can open 2-3 of these dialogs at once; answer one, cancel the rest. Unanswered ones just
+fail that background fetch. The Zugriff tab in Keychain Access does not help (macOS also checks the signer).
+
 ### Keys
 ```fish
 aws-vault add ib-prod                            # prod keys -> keychain aws-vault
@@ -135,7 +151,7 @@ aws-vault list                                   # what is stored (prod keychain
 aws-vault list --keychain aws-vault-dev
 ```
 Touch ID only releases the vault password stored in the login keychain (see below): the real protection
-of the prod keys is the keychain password + the 10s lock. Prod sessions last 15 min (STS minimum), so one
+of the prod keys is the keychain password + the 10s lock. Prod sessions last 30 min, so one
 obtained in that window expires quickly. Never add a prod profile without it.
 
 ### Keychain password
