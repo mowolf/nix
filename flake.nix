@@ -119,6 +119,7 @@
           "brave-browser"
           "sublime-text"
           "tripmode"
+          "secretive"
         ];
         brews = [
           "autojump"
