@@ -44,6 +44,10 @@
         systemPackages = [ 
           pkgs.home-manager
           pkgs.awscli2
+          # git over AWS credentials instead of an SSH key: codecommit::eu-central-1://ib-prod@<repo>
+          pkgs.git-remote-codecommit
+          # AWS access keys in the macOS Keychain instead of ~/.aws/credentials
+          pkgs.aws-vault
           pkgs.nodejs_24
           pkgs.pnpm
           pkgs.gh
