@@ -8,7 +8,8 @@
     nix-darwin.url = "github:LnL7/nix-darwin";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
 
-    home-manager.url = "github:nix-community/home-manager/release-25.05";
+    # master tracks nixpkgs-unstable; a release branch breaks when unstable drops old lib aliases
+    home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
     # https://herdr.dev — terminal workspace manager for AI coding agents

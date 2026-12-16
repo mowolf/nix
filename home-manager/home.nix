@@ -47,10 +47,14 @@
 
     programs.git = {
       enable = true;
-      delta.enable = true;
-      aliases = {
+      settings.alias = {
         s = "status -s";
       };
+    };
+
+    programs.delta = {
+      enable = true;
+      enableGitIntegration = true;
     };
 
     programs.eza = {
