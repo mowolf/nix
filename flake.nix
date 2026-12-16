@@ -51,9 +51,16 @@
           pkgs.nodejs_24
           pkgs.pnpm
           pkgs.gh
-          # Homebrew's claude-code cask lags well behind releases, so take it from
-          # nixpkgs instead; `make update` pulls in new versions.
-          pkgs.claude-code
+          # Pin Anthropic's release while nixpkgs trails behind it.
+          (pkgs.claude-code.override {
+            manifest = {
+              version = "2.1.346";
+              platforms.darwin-arm64 = {
+                binary = "claude.zst";
+                checksum = "c9458c623c8ed12e01f97fd75e7bacb5e401a624b7da2ede0c346e44d30541a3";
+              };
+            };
+          })
           pkgs.exiftool
           pkgs.ffmpeg
           herdr.packages.${pkgs.system}.default
